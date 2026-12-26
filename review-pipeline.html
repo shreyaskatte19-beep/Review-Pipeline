@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1220"><title>The Review Pipeline</title>
+<style>
+:root{--bg:#0b1220;--panel:#141e31;--panel2:#18253b;--line:#2a3b59;--text:#edf3ff;--muted:#9baac3;--cyan:#21c7d9;--purple:#9b72f2;--green:#35d0a0;--yellow:#ffc94a;--orange:#ff9848;--red:#ff6875}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,Segoe UI,sans-serif}
+.app{max-width:1200px;margin:auto;padding:28px 22px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:28px}
+.brand{display:flex;gap:13px;align-items:center}.mark{width:46px;height:46px;border:1px solid var(--cyan);border-radius:13px;display:grid;place-items:center;color:var(--cyan);font-size:22px;font-weight:900}
+h1{font-size:25px;margin:0;letter-spacing:-.5px}.sub{color:var(--muted);font-size:13px;margin-top:4px}
+.btn{border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);padding:10px 14px;font-weight:650;cursor:pointer}
+.btn.primary{background:var(--cyan);color:#07121e;border-color:var(--cyan)}.btn:disabled{opacity:.5;cursor:not-allowed}
+.hero{padding:24px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(120deg,#14243b,#101a2d);margin-bottom:18px}
+.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:2px;font-weight:800}.hero h2{font-size:28px;margin:9px 0}.hero p{color:var(--muted);margin:0}
+.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:20px}
+.step{border:1px solid var(--line);border-radius:9px;padding:11px 8px;text-align:center;font-size:12px;color:var(--muted)}
+.step b{display:block;color:var(--cyan);font-size:11px;margin-bottom:5px}
+.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.panel h3{margin:0 0 14px;font-size:16px}.muted{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tab{padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}.tab.active{background:#1a3850;color:var(--cyan);border-color:#286b7a}
+textarea{width:100%;min-height:275px;resize:vertical;background:#08111f;color:#dce8ff;border:1px solid var(--line);border-radius:10px;padding:14px;font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;outline:none}
+input[type=file]{width:100%;color:var(--muted);padding:10px;border:1px dashed var(--line);border-radius:9px;margin:5px 0 12px}
+.controls{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.check{display:flex;gap:7px;align-items:center;color:var(--muted);font-size:12px}
+.metric-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.metric{background:var(--panel2);border:1px solid var(--line);padding:14px;border-radius:10px}.metric span{display:block;color:var(--muted);font-size:12px}.metric strong{font-size:24px;display:block;margin-top:6px}
+.pipeline{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}.pipe{border:1px solid var(--line);padding:8px 10px;border-radius:8px;color:var(--muted);font-size:12px}.pipe.done{color:var(--green);border-color:#246c5a}
+.result-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.score{font-size:30px;font-weight:850;color:var(--green)}.issue{border:1px solid var(--line);border-left:4px solid var(--yellow);border-radius:9px;padding:12px;margin:9px 0;background:#101a2a}
+.issue h4{margin:0 0 6px;font-size:14px}.issue p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}.issue small{color:var(--muted)}
+.sev{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;padding:4px 7px;border-radius:20px;margin-left:6px}
+.Low{background:#1d5c4b;color:#6de5bd}.Medium{background:#5b4a1c;color:#ffda6d}.High{background:#61351d;color:#ffb16f}.Critical{background:#602633;color:#ff8b98}
+.empty{padding:25px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:9px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#dce8ff;font-size:12px;line-height:1.5}
+.report-list{color:var(--muted);font-size:13px;line-height:1.9;padding-left:19px}
+footer{text-align:center;color:var(--muted);font-size:11px;margin-top:24px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.steps{grid-template-columns:repeat(3,1fr)}header{align-items:flex-start;flex-direction:column}}
+</style></head>
+<body><main class="app">
+<header><div class="brand"><div class="mark">&lt;/&gt;</div><div><h1>The Review Pipeline</h1><div class="sub">AI-Assisted Code Review, Refactoring &amp; Quality Scoring</div></div></div><button class="btn" id="sampleBtn">Load sample code</button></header>
+<section class="hero"><div class="eyebrow">PROGRAM 04</div><h2>From source code to a clearer review</h2><p>Upload or paste code, run a lightweight local check, inspect findings and export a structured review report.</p>
+<div class="steps"><div class="step"><b>01</b>Source Code</div><div class="step"><b>02</b>Ingestion</div><div class="step"><b>03</b>Detection</div><div class="step"><b>04</b>Classification</div><div class="step"><b>05</b>Scoring</div><div class="step"><b>06</b>Report</div></div></section>
+<div class="layout">
+<div>
+<section class="panel"><h3>1 · Ingest source code</h3><div class="tabs"><button class="tab active" id="pasteTab">Paste code</button><button class="tab" id="fileTab">Upload file</button></div>
+<div id="pasteArea"><textarea id="source" spellcheck="false" placeholder="Paste Python or JavaScript code here..."></textarea></div>
+<div id="fileArea" hidden><input type="file" id="fileInput" accept=".py,.js,.jsx,.ts,.tsx,.java,.c,.cpp,.txt"><div class="muted" id="fileName">Choose a source file to load its contents into the editor.</div></div>
+<div class="controls"><button class="btn primary" id="analyze">Run code review</button><button class="btn" id="clear">Clear</button><label class="check"><input type="checkbox" id="confirm" checked> I have permission to review this code</label></div>
+<div class="pipeline" id="pipeline"><span class="pipe">Ingest</span><span class="pipe">Detect</span><span class="pipe">Classify</span><span class="pipe">Score</span><span class="pipe">Report</span></div>
+<p class="muted">This demo performs local rule-based checks. It does not call an AI model or replace a professional security review.</p></section>
+<section class="panel"><div class="result-head"><h3>2 · Findings</h3><span class="muted" id="findingCount">No review yet</span></div><div id="findings" class="empty">Your code review findings will appear here.</div></section>
+</div>
+<div>
+<section class="panel"><h3>3 · Quality score</h3><div class="metric-grid">
+<div class="metric"><span>Overall quality score</span><strong id="score">—</strong></div>
+<div class="metric"><span>Issues detected</span><strong id="issueTotal">—</strong></div>
+<div class="metric"><span>Lines of code</span><strong id="loc">—</strong></div>
+<div class="metric"><span>Approx. complexity</span><strong id="complexity">—</strong></div>
+</div><p class="muted" id="scoreNote">Run a review to calculate basic code indicators.</p></section>
+<section class="panel"><h3>4 · Refactoring checklist</h3><ul class="report-list" id="suggestions"><li>Keep functions small and focused.</li><li>Validate and sanitize external input.</li><li>Use clear variable and function names.</li><li>Handle errors and edge cases.</li></ul></section>
+<section class="panel"><h3>5 · Export review report</h3><p class="muted">Download your findings and basic metrics for your lab record.</p><div class="controls"><button class="btn" id="jsonBtn" disabled>JSON</button><button class="btn" id="mdBtn" disabled>Markdown</button><button class="btn primary" id="htmlBtn" disabled>HTML report</button></div></section>
+</div></div>
+<footer>Program 04 · The Review Pipeline · Local browser demo</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);let lastReport=null;
+const sample=`def get_user(user_id):
+    query = "SELECT * FROM users WHERE id=" + user_id
+    result = db.execute(query)
+    if result:
+        if result[0]:
+            return result[0]
+    return None
+
+def calculate_total(items):
+    total = 0
+    for i in range(len(items)):
+        total = total + items[i]
+    return total
+`;
+$('sampleBtn').onclick=()=>$('source').value=sample;
+$('pasteTab').onclick=()=>{$('pasteTab').classList.add('active');$('fileTab').classList.remove('active');$('pasteArea').hidden=false;$('fileArea').hidden=true};
+$('fileTab').onclick=()=>{$('fileTab').classList.add('active');$('pasteTab').classList.remove('active');$('pasteArea').hidden=true;$('fileArea').hidden=false};
+$('fileInput').onchange=async e=>{let f=e.target.files[0];if(!f)return;$('source').value=await f.text();$('fileName').textContent='Loaded: '+f.name;$('pasteTab').click()};
+$('clear').onclick=()=>{$('source').value='';$('findings').className='empty';$('findings').textContent='Your code review findings will appear here.';lastReport=null;setButtons(false);['score','issueTotal','loc','complexity'].forEach(id=>$(id).textContent='—');$('findingCount').textContent='No review yet';$('pipeline').querySelectorAll('.pipe').forEach(x=>x.classList.remove('done'))};
+function issue(line,type,severity,title,desc){return {line,type,severity,title,description:desc}}
+function analyze(code){
+ let lines=code.split(/\r?\n/),findings=[],lower=code.toLowerCase();
+ const add=(regex,type,sev,title,desc)=>{lines.forEach((l,i)=>{if(regex.test(l))findings.push(issue(i+1,type,sev,title,desc))})};
+ add(/\beval\s*\(/,'security','Critical','Use of eval()','Executing a constructed string can run untrusted code. Avoid eval and use safer parsing or explicit functions.');
+ add(/(SELECT|UPDATE|DELETE|INSERT).*(\+|%s|\.format\()/i,'security','High','Possible SQL string construction','Building a query with string concatenation or formatting can expose the application to SQL injection. Use parameterized queries.');
+ add(/(password|api[_-]?key|secret)\s*=\s*["'][^"']+["']/i,'security','High','Possible hard-coded secret','A credential appears to be written directly in source code. Load secrets from a secure environment variable.');
+ add(/console\.log\s*\(/,'style','Low','Debug logging','Remove or appropriately gate debug logging before production.');
+ add(/debug\s*=\s*True/,'style','Medium','Debug mode enabled','Disable debug mode in production and use a controlled logging configuration.');
+ add(/except\s*:/,'logic','Medium','Broad exception handler','Catching every exception can hide errors. Catch specific exception types and handle them deliberately.');
+ add(/while\s+True\s*:/,'performance','Medium','Unbounded loop','Check that the loop has a reliable exit condition and cannot run indefinitely.');
+ add(/document\.write\s*\(/,'security','Medium','Potential unsafe document.write','Writing dynamic content directly into the document can create injection risks. Prefer safe DOM APIs and textContent.');
+ add(/innerHTML\s*=/,'security','Medium','Dynamic innerHTML assignment','If the assigned value contains untrusted input, it may create cross-site scripting risk. Prefer textContent or sanitize trusted HTML.');
+ add(/==\s*None|!=\s*None/,'style','Low','Non-idiomatic None comparison','In Python, use “is None” or “is not None” for None comparisons.');
+ add(/print\s*\(/,'style','Low','Print statement in application code','Consider structured logging instead of print statements in production code.');
+ // lightweight heuristics, one finding per line for selected patterns
+ lines.forEach((l,i)=>{if(/SELECT\s+\*/i.test(l))findings.push(issue(i+1,'performance','Low','SELECT * query','Select only the columns the application needs to reduce unnecessary data transfer.'))});
+ let branches=(code.match(/\b(if|elif|for|while|case|catch)\b|&&|\|\|/g)||[]).length;
+ let loc=lines.filter(x=>x.trim()&&!x.trim().startsWith('#')&&!x.trim().startsWith('//')).length;
+ let complexity=1+branches;
+ let weight={Low:1,Medium:3,High:6,Critical:10},penalty=findings.reduce((s,x)=>s+weight[x.severity],0);
+ let score=Math.max(0,Math.min(100,Math.round(100-penalty-(complexity>10?(complexity-10)*2:0))));
+ let counts={Low:0,Medium:0,High:0,Critical:0};findings.forEach(x=>counts[x.severity]++);
+ return {file:$('fileInput').files[0]?.name||'Pasted source',language:/\bdef\b|:\s*$/.test(code)?'Python / source code':'Source code',created:new Date().toISOString(),metrics:{qualityScore:score,linesOfCode:loc,approxComplexity:complexity,issueCount:findings.length},severity:counts,findings,suggestions:[
+ 'Use parameterized database queries instead of building SQL with string concatenation.',
+ 'Validate and sanitize data received from users or external systems.',
+ 'Replace broad exception handling with specific error handling.',
+ 'Keep functions small, focused and easy to test.',
+ 'Add tests for boundary cases and expected failure conditions.'
+ ]};
+}
+function render(report){
+ $('findingCount').textContent=report.findings.length+' finding(s)';$('issueTotal').textContent=report.findings.length;$('score').textContent=report.metrics.qualityScore+'/100';$('loc').textContent=report.metrics.linesOfCode;$('complexity').textContent=report.metrics.approxComplexity;
+ $('scoreNote').textContent=report.metrics.qualityScore>=85?'Good initial result. Review the findings and verify manually.':report.metrics.qualityScore>=60?'Some improvements are recommended before release.':'Several issues need attention before release.';
+ let box=$('findings');box.className='';box.innerHTML=report.findings.length?report.findings.map(f=>`<article class="issue" style="border-left-color:var(--${f.severity==='Critical'?'red':f.severity==='High'?'orange':f.severity==='Medium'?'yellow':'green'})"><h4>Line ${f.line} · ${esc(f.title)} <span class="sev ${f.severity}">${f.severity}</span></h4><p><b>${esc(f.type)}</b> — ${esc(f.description)}</p></article>`).join(''):'<div class="empty">No issues matched the built-in checks. This does not guarantee the code is bug-free.</div>';
+ $('suggestions').innerHTML=report.suggestions.map(s=>'<li>'+esc(s)+'</li>').join('');
+ $('pipeline').querySelectorAll('.pipe').forEach(x=>x.classList.add('done'));setButtons(true);
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('analyze').onclick=()=>{let code=$('source').value;if(!code.trim())return alert('Upload or paste source code first.');if(!$('confirm').checked)return alert('Please confirm that you have permission to review this code.');lastReport=analyze(code);render(lastReport)};
+function setButtons(on){['jsonBtn','mdBtn','htmlBtn'].forEach(id=>$(id).disabled=!on)}
+function download(name,content,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+$('jsonBtn').onclick=()=>download('code-review-report.json',JSON.stringify(lastReport,null,2),'application/json');
+$('mdBtn').onclick=()=>{let r=lastReport;download('code-review-report.md',`# Code Review Report\n\nGenerated: ${r.created}\n\n## Quality score\n${r.metrics.qualityScore}/100\n\n## Metrics\n- Lines of code: ${r.metrics.linesOfCode}\n- Approx. complexity: ${r.metrics.approxComplexity}\n- Findings: ${r.metrics.issueCount}\n\n## Findings\n${r.findings.map(f=>`- **Line ${f.line} · ${f.title} (${f.severity})** — ${f.description}`).join('\n')||'No matching findings.'}\n\n## Suggestions\n${r.suggestions.map(s=>'- '+s).join('\n')}\n\n> Local rule-based review only; manually verify all results.\n`,'text/markdown')};
+$('htmlBtn').onclick=()=>{let r=lastReport,body=`<h1>Code Review Report</h1><p>Generated: ${esc(r.created)}</p><h2>Quality score: ${r.metrics.qualityScore}/100</h2><h2>Metrics</h2><p>Lines: ${r.metrics.linesOfCode} · Approx. complexity: ${r.metrics.approxComplexity} · Findings: ${r.metrics.issueCount}</p><h2>Findings</h2>${r.findings.map(f=>`<article><h3>Line ${f.line}: ${esc(f.title)} (${f.severity})</h3><p>${esc(f.description)}</p></article>`).join('')||'<p>No matching findings.</p>'}<h2>Suggestions</h2><ul>${r.suggestions.map(s=>'<li>'+esc(s)+'</li>').join('')}</ul><p><small>Local rule-based review only; manually verify all results.</small></p>`;download('code-review-report.html',`<!doctype html><html><meta charset="utf-8"><title>Code Review Report</title><body style="font:16px Arial;max-width:850px;margin:40px auto;line-height:1.5">${body}</body></html>`,'text/html')};
+</script></body></html>
